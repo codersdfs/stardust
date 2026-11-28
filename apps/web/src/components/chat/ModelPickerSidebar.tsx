@@ -1,11 +1,11 @@
 import { useUiText } from "~/i18n/useUiText";
 
 import { Toolbar } from "@base-ui/react/toolbar";
+import { LayoutGridIcon, StarIcon } from "lucide-react";
 import { type ProviderInstanceId } from "@t3tools/contracts";
 import { memo } from "react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-import { cn } from "~/lib/utils";
 import "./composerV9.css";
 import {
   isProviderInstancePickerReady,
@@ -53,37 +53,59 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
       data-model-picker-sidebar="true"
       data-v9-mp-tabs
       aria-label={uiText("Providers")}
-      orientation="horizontal"
+      orientation="vertical"
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        if (event.key === "ArrowDown") {
+        if (event.key === "ArrowRight") {
           event.preventDefault();
           props.onFocusSearch();
         }
       }}
     >
       {showFavorites ? (
-        <Toolbar.Button
-          data-model-picker-provider="favorites"
-          data-v9-mp-tab
-          type="button"
-          aria-pressed={props.selectedInstanceId === "favorites"}
-          onClick={() => handleSelect("favorites")}
-        >
-          <span>{uiText("Frequent")}</span>
-        </Toolbar.Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Toolbar.Button
+                data-model-picker-provider="favorites"
+                data-v9-mp-tab
+                type="button"
+                aria-pressed={props.selectedInstanceId === "favorites"}
+                aria-label={uiText("Frequent")}
+                onClick={() => handleSelect("favorites")}
+              >
+                <StarIcon aria-hidden="true" className="size-3.5" />
+                <span className="sr-only">{uiText("Frequent")}</span>
+              </Toolbar.Button>
+            }
+          />
+          <TooltipPopup side="right" align="center">
+            {uiText("Frequent")}
+          </TooltipPopup>
+        </Tooltip>
       ) : null}
 
       {showAll ? (
-        <Toolbar.Button
-          data-model-picker-provider="all"
-          data-v9-mp-tab
-          type="button"
-          aria-pressed={props.selectedInstanceId === "all"}
-          onClick={() => handleSelect("all")}
-        >
-          <span>{uiText("All")}</span>
-        </Toolbar.Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Toolbar.Button
+                data-model-picker-provider="all"
+                data-v9-mp-tab
+                type="button"
+                aria-pressed={props.selectedInstanceId === "all"}
+                aria-label={uiText("All")}
+                onClick={() => handleSelect("all")}
+              >
+                <LayoutGridIcon aria-hidden="true" className="size-3.5" />
+                <span className="sr-only">{uiText("All")}</span>
+              </Toolbar.Button>
+            }
+          />
+          <TooltipPopup side="right" align="center">
+            {uiText("All")}
+          </TooltipPopup>
+        </Tooltip>
       ) : null}
 
       {props.instanceEntries.map((entry) => {
@@ -99,46 +121,68 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
           ? describeUnavailableInstance(entry)
           : isContextDisabled
             ? (props.getDisabledInstanceTooltip?.(entry) ?? entry.displayName)
-            : null;
-
-        const button = (
-          <Toolbar.Button
-            key={entry.instanceId}
-            data-model-picker-provider={entry.instanceId}
-            data-provider-accent-color={entry.accentColor}
-            data-v9-mp-tab
-            type="button"
-            disabled={isDisabled}
-            focusableWhenDisabled={!isDisabled}
-            aria-pressed={isSelected}
-            aria-label={tooltip ?? entry.displayName}
-            onClick={() => !isDisabled && handleSelect(entry.instanceId)}
-          >
-            <ProviderInstanceIcon
-              driverKind={entry.driverKind}
-              displayName={entry.displayName}
-              accentColor={entry.accentColor}
-              acpRegistryAgentId={entry.acpRegistryAgentId}
-              acpRegistryIconUrl={entry.acpRegistryIconUrl}
-              showBadge={showInstanceBadge}
-              size="compact"
-              className="size-3"
-              iconClassName={cn("size-3")}
-            />
-            <span>{entry.displayName}</span>
-          </Toolbar.Button>
-        );
-
-        if (!tooltip) {
-          return button;
-        }
+            : entry.displayName;
 
         return (
           <Tooltip key={entry.instanceId}>
             <TooltipTrigger
-              render={isDisabled ? <span className="inline-flex shrink-0">{button}</span> : button}
+              render={
+                isDisabled ? (
+                  <span className="inline-flex shrink-0">
+                    <Toolbar.Button
+                      data-model-picker-provider={entry.instanceId}
+                      data-provider-accent-color={entry.accentColor}
+                      data-v9-mp-tab
+                      type="button"
+                      disabled={isDisabled}
+                      focusableWhenDisabled={!isDisabled}
+                      aria-pressed={isSelected}
+                      aria-label={tooltip}
+                      onClick={() => !isDisabled && handleSelect(entry.instanceId)}
+                    >
+                      <ProviderInstanceIcon
+                        driverKind={entry.driverKind}
+                        displayName={entry.displayName}
+                        accentColor={entry.accentColor}
+                        acpRegistryAgentId={entry.acpRegistryAgentId}
+                        acpRegistryIconUrl={entry.acpRegistryIconUrl}
+                        showBadge={showInstanceBadge}
+                        size="compact"
+                        className="size-3"
+                        iconClassName="size-3"
+                      />
+                      <span className="sr-only">{entry.displayName}</span>
+                    </Toolbar.Button>
+                  </span>
+                ) : (
+                  <Toolbar.Button
+                    data-model-picker-provider={entry.instanceId}
+                    data-provider-accent-color={entry.accentColor}
+                    data-v9-mp-tab
+                    type="button"
+                    disabled={isDisabled}
+                    focusableWhenDisabled={!isDisabled}
+                    aria-pressed={isSelected}
+                    aria-label={tooltip}
+                    onClick={() => !isDisabled && handleSelect(entry.instanceId)}
+                  >
+                    <ProviderInstanceIcon
+                      driverKind={entry.driverKind}
+                      displayName={entry.displayName}
+                      accentColor={entry.accentColor}
+                      acpRegistryAgentId={entry.acpRegistryAgentId}
+                      acpRegistryIconUrl={entry.acpRegistryIconUrl}
+                      showBadge={showInstanceBadge}
+                      size="compact"
+                      className="size-3"
+                      iconClassName="size-3"
+                    />
+                    <span className="sr-only">{entry.displayName}</span>
+                  </Toolbar.Button>
+                )
+              }
             />
-            <TooltipPopup side="top" align="center">
+            <TooltipPopup side="right" align="center">
               {tooltip}
             </TooltipPopup>
           </Tooltip>

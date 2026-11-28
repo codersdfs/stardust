@@ -979,7 +979,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             }
           }}
         >
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div data-v9-mp-body className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             {/* V9 Spotlight Neutral Search Box — ZERO orange focus border */}
             <div data-v9-mp-search>
               <V9SearchIcon />
