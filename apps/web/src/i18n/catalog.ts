@@ -9668,7 +9668,6 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Solar storm": "太阳风暴",
   "Geomagnetic aurora": "磁暴极光",
   "Neutron star pulse": "中子星脉冲",
-  "Access (default stays out of the footer)": "访问权限（默认不占底栏）",
   "{count} day gap": "空档 {count} 天",
   "{count} days gap": "空档 {count} 天",
   "{count} hour gap": "空档 {count} 小时",

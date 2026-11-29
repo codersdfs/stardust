@@ -798,7 +798,7 @@ function InlinePermissions(props: {
   if (visibleOptions.length === 0) return null;
   return (
     <div data-v9-perm-row>
-      <span data-v9-perm-label>{uiText("Access (default stays out of the footer)")}</span>
+      <span data-v9-perm-label>{uiText("Access")}</span>
       <div
         ref={segRef}
         role="radiogroup"
