@@ -204,35 +204,51 @@ html:root:is([data-theme-id="apple"], [data-theme-id="stardust"]).dark
   user-select: none;
 }
 
-/* ==================== 3. Horizontal Provider Pill Tabs (V9 .mp-tabs / .mp-tab) ==================== */
+/* ==================== 3. Vertical Provider Rail (V9 .mp-tabs / .mp-tab) ==================== */
+
+[data-v9-mp-body]:has([data-v9-mp-tabs]) {
+  padding-left: 42px;
+  min-height: 250px;
+}
+
+/* In the tall rail layout the list fills the leftover height instead of leaving a gap. */
+[data-v9-mp-body]:has([data-v9-mp-tabs]) [data-v9-mp-list-wrap] {
+  flex: 1;
+  min-height: 0;
+  max-height: 200px;
+}
 
 [data-v9-mp-tabs] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 3px;
-  overflow-x: auto;
-  padding-bottom: 7px;
-  margin-bottom: 6px;
-  border-bottom: 0.5px solid var(--v9-hair);
+  overflow-y: auto;
+  padding: 2px 3px 4px;
+  border-right: 0.5px solid var(--v9-hair);
   scrollbar-width: none;
+  z-index: 1;
 }
 
 [data-v9-mp-tabs]::-webkit-scrollbar {
-  height: 0;
+  width: 0;
   display: none;
 }
 
 [data-v9-mp-tab] {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 550;
-  line-height: 1.35;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 9px;
   color: var(--v9-fg-2);
-  white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
   background: transparent;
@@ -258,15 +274,15 @@ html:root:is([data-theme-id="apple"], [data-theme-id="stardust"]).dark
 }
 
 [data-v9-mp-tab] svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
 }
 
 /* ==================== 4. Model List & Row (V9 .mp-list / .mp-item / .logo-chip) ==================== */
 
 [data-v9-mp-list-wrap] {
-  max-height: 146px;
+  max-height: 260px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -275,7 +291,7 @@ html:root:is([data-theme-id="apple"], [data-theme-id="stardust"]).dark
 }
 
 [data-v9-mp-list-wrap][data-v9-undocked="true"] {
-  max-height: 260px;
+  max-height: 420px;
   margin-bottom: 0;
 }
 
