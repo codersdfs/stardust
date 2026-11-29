@@ -89,8 +89,12 @@ export function HistorySyncButton() {
             continue;
           }
 
-          const { importedCount, skippedCount, updatedCount = 0, conflictCount = 0 } =
-            imported.value;
+          const {
+            importedCount,
+            skippedCount,
+            updatedCount = 0,
+            conflictCount = 0,
+          } = imported.value;
           totalReconciled += importedCount;
           totalUpdated += updatedCount;
           totalSkipped += skippedCount;

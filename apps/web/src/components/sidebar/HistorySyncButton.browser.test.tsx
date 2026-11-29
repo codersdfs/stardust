@@ -31,9 +31,8 @@ vi.mock(import("../../state/agentSessions"), async (original) => ({
 }));
 vi.mock(import("../../state/use-atom-command"), async (original) => ({
   ...(await original()),
-  useAtomCommand: ((
-    command: "scan" | "importThreads" | "createProject",
-  ) => state[command]) as never,
+  useAtomCommand: ((command: "scan" | "importThreads" | "createProject") =>
+    state[command]) as never,
 }));
 
 import { toastManager } from "../ui/toast";

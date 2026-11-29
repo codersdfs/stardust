@@ -6,9 +6,10 @@ const decodeImportResult = Schema.decodeUnknownSync(AgentSessionImportResult);
 
 describe("AgentSessionImportResult", () => {
   it("decodes legacy and extended import results", () => {
-    expect(
-      decodeImportResult({ importedCount: 1, skippedCount: 0 }),
-    ).toEqual({ importedCount: 1, skippedCount: 0 });
+    expect(decodeImportResult({ importedCount: 1, skippedCount: 0 })).toEqual({
+      importedCount: 1,
+      skippedCount: 0,
+    });
     expect(
       decodeImportResult({
         importedCount: 0,

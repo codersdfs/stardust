@@ -361,26 +361,26 @@ const make = Effect.gen(function* () {
             const checkExisting = Effect.fn("checkExistingV1Import")(function* (
               records: typeof existing.value,
             ) {
-                if (records.thread.projectId !== input.projectId) {
-                  return yield* new AgentSessionThreadProjectConflictError({
-                    threadId,
-                    expectedProjectId: input.projectId,
-                    actualProjectId: records.thread.projectId,
-                  });
-                }
-                if (records.thread.historyOrigin !== "v1_import") {
-                  return yield* new AgentSessionThreadModifiedError({ threadId });
-                }
-                if (
-                  records.runs.length > 0 ||
-                  !isStrictHistoryPrefix(records.messages, thread.messages)
-                ) {
-                  return { _tag: "conflict" } as const;
-                }
-                return records.messages.length === thread.messages.length
-                  ? ({ _tag: "unchanged" } as const)
-                  : ({ _tag: "append" } as const);
-              });
+              if (records.thread.projectId !== input.projectId) {
+                return yield* new AgentSessionThreadProjectConflictError({
+                  threadId,
+                  expectedProjectId: input.projectId,
+                  actualProjectId: records.thread.projectId,
+                });
+              }
+              if (records.thread.historyOrigin !== "v1_import") {
+                return yield* new AgentSessionThreadModifiedError({ threadId });
+              }
+              if (
+                records.runs.length > 0 ||
+                !isStrictHistoryPrefix(records.messages, thread.messages)
+              ) {
+                return { _tag: "conflict" } as const;
+              }
+              return records.messages.length === thread.messages.length
+                ? ({ _tag: "unchanged" } as const)
+                : ({ _tag: "append" } as const);
+            });
             const currentAttempt = yield* checkExisting(existing.value);
             if (currentAttempt._tag === "conflict") return currentAttempt;
             if (currentAttempt._tag === "unchanged") {
@@ -407,16 +407,14 @@ const make = Effect.gen(function* () {
                 const storedLength = locked.value.messages.length;
                 const idVersion = importSourceVersion(source);
                 yield* eventSink.write({
-                  events: thread.messages
-                    .slice(storedLength)
-                    .flatMap((message, offset) =>
-                      messageEvents({
-                        threadId,
-                        index: storedLength + offset,
-                        message,
-                        idVersion,
-                      }),
-                    ),
+                  events: thread.messages.slice(storedLength).flatMap((message, offset) =>
+                    messageEvents({
+                      threadId,
+                      index: storedLength + offset,
+                      message,
+                      idVersion,
+                    }),
+                  ),
                 });
                 yield* persistRuntime;
                 yield* runtimes.recordImportedTranscript({ threadId, source });
