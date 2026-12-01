@@ -128,6 +128,27 @@ function isStrictHistoryPrefix(
   );
 }
 
+function findImportAppendStart(
+  stored: ReadonlyArray<ComparedImportMessage>,
+  incoming: ReadonlyArray<ComparedImportMessage>,
+): number | null {
+  if (isStrictHistoryPrefix(stored, incoming)) return stored.length;
+  if (stored.length === 0 || incoming.length < 2) return null;
+  for (let overlap = Math.min(stored.length, incoming.length - 1); overlap > 0; overlap--) {
+    const tail = stored.slice(stored.length - overlap);
+    const head = incoming.slice(1, 1 + overlap);
+    if (
+      tail.every(
+        (message, index) =>
+          message.role === head[index]?.role && message.text === head[index]?.text,
+      )
+    ) {
+      return overlap + 1;
+    }
+  }
+  return null;
+}
+
 function importSourceVersion(source: AgentSessionImportSource): string {
   return [
     source.size,
@@ -371,18 +392,23 @@ const make = Effect.gen(function* () {
               if (records.thread.historyOrigin !== "v1_import") {
                 return yield* new AgentSessionThreadModifiedError({ threadId });
               }
-              if (
-                records.runs.length > 0 ||
-                !isStrictHistoryPrefix(records.messages, thread.messages)
-              ) {
+              if (records.thread.deletedAt !== null) {
+                return { _tag: "deleted" } as const;
+              }
+              if (records.runs.length > 0) {
                 return { _tag: "conflict" } as const;
               }
-              return records.messages.length === thread.messages.length
+              const appendStart = findImportAppendStart(records.messages, thread.messages);
+              if (appendStart === null) {
+                return { _tag: "conflict" } as const;
+              }
+              return appendStart === thread.messages.length
                 ? ({ _tag: "unchanged" } as const)
-                : ({ _tag: "append" } as const);
+                : ({ _tag: "append", appendStart } as const);
             });
             const currentAttempt = yield* checkExisting(existing.value);
-            if (currentAttempt._tag === "conflict") return currentAttempt;
+            if (currentAttempt._tag === "conflict" || currentAttempt._tag === "deleted")
+              return currentAttempt;
             if (currentAttempt._tag === "unchanged") {
               yield* persistRuntime;
               yield* runtimes.recordImportedTranscript({ threadId, source });
@@ -397,7 +423,7 @@ const make = Effect.gen(function* () {
                 );
                 if (Option.isNone(locked)) return { _tag: "conflict" } as const;
                 const attempt = yield* checkExisting(locked.value);
-                if (attempt._tag === "conflict") return attempt;
+                if (attempt._tag === "conflict" || attempt._tag === "deleted") return attempt;
                 if (attempt._tag === "unchanged") {
                   yield* persistRuntime;
                   yield* runtimes.recordImportedTranscript({ threadId, source });
@@ -407,7 +433,7 @@ const make = Effect.gen(function* () {
                 const storedLength = locked.value.messages.length;
                 const idVersion = importSourceVersion(source);
                 yield* eventSink.write({
-                  events: thread.messages.slice(storedLength).flatMap((message, offset) =>
+                  events: thread.messages.slice(attempt.appendStart).flatMap((message, offset) =>
                     messageEvents({
                       threadId,
                       index: storedLength + offset,

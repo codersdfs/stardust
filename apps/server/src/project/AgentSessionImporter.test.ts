@@ -654,6 +654,87 @@ it.effect("appends externally continued messages with versioned IDs", () =>
   }).pipe(Effect.scoped, Effect.provide(persistence)),
 );
 
+it.effect("appends only the new tail when the retained window slides past stored messages", () =>
+  Effect.gen(function* () {
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const first = candidate(CODEX_MODEL_SELECTION, "sliding-window-append");
+    first.thread.messages = [
+      { role: "user", text: "m0", createdAt: timestamp },
+      { role: "user", text: "m1", createdAt: timestamp },
+      { role: "assistant", text: "m2", createdAt: timestamp },
+      { role: "assistant", text: "m3", createdAt: timestamp },
+    ];
+    const threadId = importId(first);
+    expect(yield* (yield* makeImporter([first])).run).toEqual({
+      importedCount: 1,
+      skippedCount: 0,
+    });
+
+    const continued = candidate(CODEX_MODEL_SELECTION, first.source.providerSessionId);
+    continued.thread.messages = [
+      { role: "user", text: "m0", createdAt: timestamp },
+      { role: "assistant", text: "m3", createdAt: timestamp },
+      { role: "user", text: "m4", createdAt: timestamp },
+      { role: "assistant", text: "m5", createdAt: timestamp },
+    ];
+    continued.source.size = 200;
+    continued.source.mtimeMs = 3;
+
+    expect(yield* (yield* makeImporter([continued])).run).toEqual({
+      importedCount: 0,
+      skippedCount: 0,
+      updatedCount: 1,
+    });
+    expect(
+      (yield* projections.getThreadRecords(threadId, ["messages"])).messages.map(
+        (message) => message.text,
+      ),
+    ).toEqual(["m0", "m1", "m2", "m3", "m4", "m5"]);
+  }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
+it.effect("does not append messages to a deleted imported thread", () =>
+  Effect.gen(function* () {
+    const sink = yield* EventSink.EventSinkV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const first = candidate(CODEX_MODEL_SELECTION, "deleted-imported-thread");
+    const threadId = importId(first);
+    expect(yield* (yield* makeImporter([first])).run).toEqual({
+      importedCount: 1,
+      skippedCount: 0,
+    });
+
+    const thread = (yield* projections.getThreadRecords(threadId, [])).thread;
+    yield* sink.write({
+      events: [
+        {
+          id: EventId.make(`${threadId}:deleted`),
+          type: "thread.deleted",
+          threadId,
+          occurredAt: now,
+          payload: { ...thread, deletedAt: now },
+        },
+      ],
+    });
+
+    const continued = candidate(CODEX_MODEL_SELECTION, first.source.providerSessionId);
+    continued.source.size = 200;
+    continued.source.mtimeMs = 3;
+    continued.thread.messages.push(
+      { role: "user", text: "Continue", createdAt: timestamp },
+      { role: "assistant", text: "Continued", createdAt: timestamp },
+    );
+
+    expect(yield* (yield* makeImporter([continued])).run).toEqual({
+      importedCount: 0,
+      skippedCount: 0,
+    });
+    const records = yield* projections.getThreadRecords(threadId, ["messages"]);
+    expect(records.messages.map((message) => message.text)).toEqual(["Fix it", "Fixed"]);
+    expect(records.thread.deletedAt).not.toBeNull();
+  }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
 it.effect("reports a conflicting transcript without changing stored history", () =>
   Effect.gen(function* () {
     const projections = yield* ProjectionStore.ProjectionStoreV2;
